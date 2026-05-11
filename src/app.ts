@@ -7,6 +7,7 @@ import { openApiDocument } from './docs/openapi.js';
 import { AppConfig, loadConfig } from './lib/config.js';
 import { toErrorResponse } from './lib/errors.js';
 import { consoleLogger, Logger } from './lib/logger.js';
+import { createRateLimitMiddleware } from './lib/rate-limit.js';
 import { createItemsRouter } from './routes/items.routes.js';
 import {
   createInMemoryItemsCacheStore,
@@ -71,7 +72,15 @@ export function createApp(options: CreateAppOptions = {}) {
     response.status(200).json(openApiDocument);
   });
   app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(openApiDocument));
-  app.use('/items', createItemsRouter(itemsController));
+  app.use(
+    '/items',
+    createRateLimitMiddleware({
+      now: options.now,
+      windowMs: config.rateLimitWindowMs,
+      maxRequests: config.rateLimitMaxRequests,
+    }),
+    createItemsRouter(itemsController),
+  );
 
   app.get('/health', async (_request, response) => {
     try {

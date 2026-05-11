@@ -36,6 +36,8 @@ function createTestConfig(): AppConfig {
     itemsCacheTtlMs: 60_000,
     itemsCacheStaleMs: 300_000,
     itemDetailsTtlMs: 60_000,
+    rateLimitWindowMs: 60_000,
+    rateLimitMaxRequests: 60,
     upstreamTimeoutMs: 5_000,
     upstreamRetryCount: 0,
     redisUrl: 'redis://127.0.0.1:6379',
@@ -160,6 +162,71 @@ describe('items routes', () => {
     expect(response.body).toEqual([1]);
     expect(response.headers['x-cache']).toBe('MISS');
     expect(httpClient.callCounts.get('https://pokeapi.co/api/v2/pokemon')).toBe(2);
+  });
+
+  it('returns 429 when the /items rate limit is exceeded', async () => {
+    const httpClient = new FakeHttpClient(
+      new Map<string, unknown>([
+        [
+          'https://pokeapi.co/api/v2/pokemon',
+          {
+            results: [{ name: 'bulbasaur', url: 'https://pokeapi.co/api/v2/pokemon/1/' }],
+            next: null,
+          },
+        ],
+      ]),
+    );
+    const app = createApp({
+      config: {
+        ...createTestConfig(),
+        rateLimitMaxRequests: 2,
+        rateLimitWindowMs: 60_000,
+      },
+      httpClient,
+    });
+
+    await request(app).get('/items').expect(200);
+    await request(app).get('/items').expect(200);
+    const response = await request(app).get('/items').expect(429);
+
+    expect(response.body).toEqual({
+      error: {
+        code: 'RATE_LIMIT_EXCEEDED',
+        message: 'Too many requests. Please try again later.',
+      },
+    });
+    expect(response.headers['retry-after']).toBe('60');
+  });
+
+  it('resets the /items rate limit after the configured window elapses', async () => {
+    const httpClient = new FakeHttpClient(
+      new Map<string, unknown>([
+        [
+          'https://pokeapi.co/api/v2/pokemon',
+          {
+            results: [{ name: 'bulbasaur', url: 'https://pokeapi.co/api/v2/pokemon/1/' }],
+            next: null,
+          },
+        ],
+      ]),
+    );
+    let currentTime = 1_000;
+    const app = createApp({
+      config: {
+        ...createTestConfig(),
+        rateLimitMaxRequests: 1,
+        rateLimitWindowMs: 10_000,
+      },
+      httpClient,
+      now: () => currentTime,
+    });
+
+    await request(app).get('/items').expect(200);
+    await request(app).get('/items').expect(429);
+
+    currentTime += 10_000;
+
+    await request(app).get('/items').expect(200);
   });
 
   it('returns item detail with selected fields only', async () => {

@@ -11,6 +11,8 @@ function createTestConfig(): AppConfig {
     itemsCacheTtlMs: 60_000,
     itemsCacheStaleMs: 300_000,
     itemDetailsTtlMs: 60_000,
+    rateLimitWindowMs: 60_000,
+    rateLimitMaxRequests: 60,
     upstreamTimeoutMs: 5_000,
     upstreamRetryCount: 0,
     redisUrl: 'redis://127.0.0.1:6379',

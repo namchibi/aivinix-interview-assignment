@@ -39,6 +39,12 @@ export class CacheUnavailableError extends AppError {
   }
 }
 
+export class RateLimitExceededError extends AppError {
+  constructor(message = 'Too many requests. Please try again later.') {
+    super('RATE_LIMIT_EXCEEDED', 429, message);
+  }
+}
+
 export class HttpStatusError extends Error {
   constructor(
     public readonly status: number,

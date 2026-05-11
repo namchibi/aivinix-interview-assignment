@@ -80,6 +80,16 @@ export const openApiDocument = {
               },
             },
           },
+          '429': {
+            description: 'Too many requests.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/ErrorResponse',
+                },
+              },
+            },
+          },
         },
       },
     },
@@ -147,6 +157,16 @@ export const openApiDocument = {
           },
           '504': {
             description: 'Upstream timeout.',
+            content: {
+              'application/json': {
+                schema: {
+                  $ref: '#/components/schemas/ErrorResponse',
+                },
+              },
+            },
+          },
+          '429': {
+            description: 'Too many requests.',
             content: {
               'application/json': {
                 schema: {

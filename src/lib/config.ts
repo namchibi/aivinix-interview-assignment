@@ -6,6 +6,8 @@ export type AppConfig = {
   itemsCacheTtlMs: number;
   itemsCacheStaleMs: number;
   itemDetailsTtlMs: number;
+  rateLimitWindowMs: number;
+  rateLimitMaxRequests: number;
   upstreamTimeoutMs: number;
   upstreamRetryCount: number;
   redisUrl: string;
@@ -48,6 +50,16 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       env.ITEM_DETAILS_TTL_MS,
       3_600_000,
       'ITEM_DETAILS_TTL_MS',
+    ),
+    rateLimitWindowMs: parsePositiveInteger(
+      env.RATE_LIMIT_WINDOW_MS,
+      60_000,
+      'RATE_LIMIT_WINDOW_MS',
+    ),
+    rateLimitMaxRequests: parsePositiveInteger(
+      env.RATE_LIMIT_MAX_REQUESTS,
+      60,
+      'RATE_LIMIT_MAX_REQUESTS',
     ),
     upstreamTimeoutMs: parsePositiveInteger(
       env.UPSTREAM_TIMEOUT_MS,
