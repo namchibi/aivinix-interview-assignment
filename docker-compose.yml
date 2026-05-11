@@ -1,0 +1,52 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      PORT: 8080
+      POKEAPI_BASE_URL: https://pokeapi.co/api/v2
+      ITEMS_CACHE_TTL_MS: 60000
+      ITEMS_CACHE_STALE_MS: 300000
+      ITEM_DETAILS_TTL_MS: 3600000
+      UPSTREAM_TIMEOUT_MS: 5000
+      UPSTREAM_RETRY_COUNT: 2
+      REDIS_URL: redis://redis:6379
+      REDIS_ITEMS_CACHE_KEY: aivinix:items:list:v1
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_USER: aivinix
+      MYSQL_PASSWORD: aivinix
+      MYSQL_DATABASE: aivinix
+    ports:
+      - "8080:8080"
+
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: aivinix
+      MYSQL_USER: aivinix
+      MYSQL_PASSWORD: aivinix
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    ports:
+      - "3306:3306"
+
+  redis:
+    image: redis:7.4
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    ports:
+      - "6379:6379"
